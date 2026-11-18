@@ -22,7 +22,7 @@ const projectForHours = computed(() => project.value ?? {
   updatedAt: '',
   phases: [],
 })
-const { remaining, progress } = useProjectHours(projectForHours)
+const { progress } = useProjectHours(projectForHours)
 
 onMounted(() => {
   if (!loaded.value) {
@@ -67,7 +67,7 @@ onMounted(() => {
           class="hours-grid--detail"
           :budget="project.budget"
           :recorded="project.recorded"
-          :remaining="remaining"
+          :remaining="project.remaining"
           :budget-label="$t('hours.projectBudget')"
         />
         <div
