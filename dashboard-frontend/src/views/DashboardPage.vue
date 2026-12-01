@@ -9,8 +9,11 @@ const totalBudget = computed(() => projects.value.reduce((total, project) => tot
 const totalRecorded = computed(() => projects.value.reduce((total, project) => total + project.recorded, 0))
 const totalRemaining = computed(() => projects.value.reduce((total, project) => total + project.remaining, 0))
 const usagePercent = computed(() =>
-  totalBudget.value ? Math.min(Math.round((totalRecorded.value / totalBudget.value) * 100), 100) : 0,
+  totalBudget.value
+    ? Math.round((totalRecorded.value / totalBudget.value) * 100)
+    : 0,
 )
+const progressPercent = computed(() => Math.min(usagePercent.value, 100))
 
 onMounted(loadProjects)
 </script>
@@ -41,12 +44,12 @@ onMounted(loadProjects)
       <div
         class="hours-progress"
         role="progressbar"
-        :aria-valuenow="usagePercent"
+        :aria-valuenow="progressPercent"
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-label="$t('hours.totalRecorded')"
       >
-        <span :style="{ width: `${usagePercent}%` }"></span>
+        <span :style="{ width: `${progressPercent}%` }"></span>
       </div>
       <p class="overview-card__caption">
         {{ $t('hours.totalPercentUsed', { percent: usagePercent }) }}

@@ -2,10 +2,12 @@ import { computed, type Ref } from 'vue'
 import type { ProjectHours } from '../types'
 
 export function useProjectHours(project: Ref<ProjectHours>) {
-  const progress = computed(() => {
-    const { budget, recorded } = project.value
-    return budget > 0 ? Math.min((recorded / budget) * 100, 100) : 0
-  })
+const usagePercent = computed(() => {
+  const { budget, recorded } = project.value
+  return budget > 0 ? Math.round((recorded / budget) * 100) : 0
+})
 
-  return { progress }
+const progress = computed(() => Math.min(usagePercent.value, 100))
+
+return { usagePercent, progress }
 }

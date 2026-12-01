@@ -31,8 +31,8 @@ class SimplicateService
 
   def fake_projects
     [
-      { "id" => "1", "name" => "Website ontwikkeling en onderhoud", "organization_id" => 999, "budget" => 1000, "geregistreerde_uren" => 10, "resterende_uren" => 990 },
-      { "id" => "2", "name" => "Webshop Sima", "organization_id" => 999, "budget" => 5000, "geregistreerde_uren" => 20, "resterende_uren" => 4980 },
+      { "id" => "1", "name" => "Website ontwikkeling en onderhoud", "organization_id" => 999, "budget" => 1000, "geregistreerde_uren" => 400, "resterende_uren" => 600 },
+      { "id" => "2", "name" => "Webshop Sima", "organization_id" => 999, "budget" => 5000, "geregistreerde_uren" => 2500, "resterende_uren" => 2500 },
       { "id" => "3", "name" => "Project 3", "organization_id" => 111, "budget" => 2000, "geregistreerde_uren" => 5, "resterende_uren" => 1995 },
       { "id" => "4", "name" => "Project 4", "organization_id" => 222, "budget" => 3000, "geregistreerde_uren" => 8, "resterende_uren" => 2992 }
 
