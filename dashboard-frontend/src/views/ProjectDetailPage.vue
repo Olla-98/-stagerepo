@@ -23,6 +23,10 @@ const projectForHours = computed(() => project.value ?? {
   phases: [],
 })
 const { remaining, progress } = useProjectHours(projectForHours)
+const { projects, loading, error, loadProjects, findById } = useProjects()
+const project = computed(() => typeof route.params.id === 'string' ? findById(route.params.id) : undefined)
+const projectHours = computed(() => project.value ?? { budget: 0, recorded: 0 })
+const { usagePercent, progress } = useProjectHours(projectHours)
 
 onMounted(() => {
   if (!loaded.value) {
@@ -81,7 +85,7 @@ onMounted(() => {
           <span :style="{ width: `${progress}%` }"></span>
         </div>
         <p class="overview-card__caption">
-          {{ $t('hours.projectPercentUsed', { percent: Math.round(progress) }) }}
+          {{ $t('hours.projectPercentUsed', { percent: usagePercent }) }}
         </p>
       </section>
 
