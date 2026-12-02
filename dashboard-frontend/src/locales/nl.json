@@ -58,7 +58,9 @@
     "filterAll": "Alle projecten",
     "emptyState": "Er zijn geen projecten met deze status.",
     "loading": "Projecten laden…",
-    "retry": "Opnieuw proberen"
+    "retry": "Opnieuw proberen",
+    "loadError": "De projectgegevens konden niet worden geladen. Probeer het opnieuw.",
+    "connectionError": "De verbinding met Nerdboard is mislukt. Controleer je internetverbinding en probeer het opnieuw."
   },
   "login": {
     "introEyebrow": "Jouw projecten, zijn altijd zichtbaar in Nerdboard",
@@ -96,6 +98,7 @@
     "serverLoginError": "Inloggen is tijdelijk niet gelukt door een probleem met de server. Probeer het later opnieuw of neem contact op met de beheerder.",
     "serverRegistrationError": "Je account kon niet worden aangemaakt omdat de projectorganisatie tijdelijk niet bereikbaar is. Probeer het later opnieuw of neem contact op met de beheerder.",
     "connectionError": "Kan de server niet bereiken. Controleer of de backend draait en probeer het opnieuw.",
+    "sessionExpired": "Je sessie is verlopen. Log opnieuw in om je projecten te bekijken.",
     "logoutError": "Je bent lokaal uitgelogd, maar de server kon het uitloggen niet bevestigen.",
     "secureConnection": "Je projectgegevens worden veilig via de Nerdboard-backend uit Simplicate opgehaald.",
     "requestError": "De aanvraag kon niet worden verwerkt.",
