@@ -51,12 +51,12 @@ onMounted(loadProjects)
       <div
         class="hours-progress"
         role="progressbar"
-        :aria-valuenow="usagePercent"
+        :aria-valuenow="progressPercent"
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-label="$t('hours.totalRecorded')"
       >
-        <span :style="{ width: `${usagePercent}%` }"></span>
+        <span :style="{ width: `${progressPercent}%` }"></span>
       </div>
       <p class="overview-card__caption">
         {{ $t('hours.totalPercentUsed', { percent: usagePercent }) }}
