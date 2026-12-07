@@ -5,8 +5,7 @@ class ProjectsController < ApplicationController
     assigned_ids = current_user.project_assignments.pluck(:simplicate_project_id)
     return render json: [], status: :ok if assigned_ids.empty?
 
-    projects = SimplicateService.new.projects_for
-      .select { |project| assigned_ids.include?(project.fetch("id")) }
+    projects = SimplicateService.new.projects_for(ids: assigned_ids)
     render json: projects, status: :ok
   rescue SimplicateService::ConfigurationError => error
     Rails.logger.error("Simplicate configuration error: #{error.message}")

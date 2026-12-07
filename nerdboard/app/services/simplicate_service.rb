@@ -1,7 +1,7 @@
+
 require "date"
 require "json"
-require "net/http"
-require "uri"
+require "faraday"
 
 class SimplicateService
   class ConfigurationError < StandardError; end
@@ -9,27 +9,58 @@ class SimplicateService
 
   PAGE_SIZE = 100
 
-  def initialize(http_client: Net::HTTP)
+  def initialize(connection: nil)
     @subdomain = ENV["SIMPLICATE_SUBDOMAIN"]
     @api_key = ENV["SIMPLICATE_API_KEY"]
     @api_secret = ENV["SIMPLICATE_API_SECRET"]
-    @http_client = http_client
 
     validate_configuration!
+
+    @connection = connection || Faraday.new(
+      url: "https://#{@subdomain}.simplicate.nl"
+    )
+
+    @connection.headers["Authentication-Key"] = @api_key
+    @connection.headers["Authentication-Secret"] = @api_secret
+    @connection.headers["Accept"] = "application/json"
+    @connection.headers["Content-Type"] = "application/json"
+
+    @connection.options.open_timeout = 5
+    @connection.options.timeout = 15
   end
 
-  def projects_for
-    fetch_all("/projects/project", {}).map { |project| normalize_project(project) }
+  def all_projects
+    fetch_all("/projects/project").map do |project|
+      normalize_project(project)
+    end
+  end
+
+  def projects_for(ids:)
+    project_ids = Array(ids).map(&:to_s).reject(&:blank?).uniq
+
+    return [] if project_ids.empty?
+
+    filters = {
+      "q[id][in]" => project_ids.join(",")
+    }
+
+    fetch_all("/projects/project", filters).map do |project|
+      normalize_project(project)
+    end
   end
 
   def organizations
-    fetch_all("/crm/organization", {}).map do |organization|
-      id = first_value(organization, "id")
-      raise RequestError, "Simplicate-organisatie mist het verplichte veld id." if id.blank?
+    fetch_all("/crm/organization").map do |organization|
+      id = organization["id"]
+
+      if id.blank?
+        raise RequestError,
+              "Simplicate-organisatie mist het verplichte veld id."
+      end
 
       {
         "id" => id.to_s,
-        "name" => first_value(organization, "name").presence || "Naam niet beschikbaar"
+        "name" => organization["name"].presence || "Naam niet beschikbaar"
       }
     end
   end
@@ -38,116 +69,139 @@ class SimplicateService
 
   def validate_configuration!
     unless @subdomain&.match?(/\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/i)
-      raise ConfigurationError, "SIMPLICATE_SUBDOMAIN moet het account-subdomein bevatten."
+      raise ConfigurationError,
+            "SIMPLICATE_SUBDOMAIN moet het account-subdomein bevatten."
     end
 
     if @api_key.blank? || @api_secret.blank?
-      raise ConfigurationError, "SIMPLICATE_API_KEY en SIMPLICATE_API_SECRET moeten zijn ingesteld."
+      raise ConfigurationError,
+            "SIMPLICATE_API_KEY en SIMPLICATE_API_SECRET moeten zijn ingesteld."
     end
   end
 
-  def fetch_all(path, filters)
+  def fetch_all(path, filters = {})
     records = []
     offset = 0
 
     loop do
-      response = request(path, filters.merge(
+      query = filters.merge(
         "limit" => PAGE_SIZE.to_s,
         "offset" => offset.to_s,
-        "metadata" => "count,limit,offset",
-      ))
+        "metadata" => "count,limit,offset"
+      )
+
+      response = request(path, query)
       page = response["data"]
-      raise RequestError, "Simplicate gaf geen geldige projectlijst terug." unless page.is_a?(Array)
+
+      unless page.is_a?(Array)
+        raise RequestError,
+              "Simplicate gaf geen geldige projectlijst terug."
+      end
 
       records.concat(page)
       offset += page.length
-      total = response.dig("metadata", "count")
-      break if page.empty? || page.length < PAGE_SIZE || (total && offset >= total.to_i)
+
+      metadata = response["metadata"]
+      total = metadata.is_a?(Hash) ? metadata["count"] : nil
+
+      break if page.empty?
+      break if page.length < PAGE_SIZE
+      break if total && offset >= total.to_i
     end
 
     records
   end
 
   def request(path, query)
-    uri = URI::HTTPS.build(
-      host: "#{@subdomain}.simplicate.nl",
-      path: "/api/v2#{path}",
-      query: URI.encode_www_form(query),
-    )
-    http_request = Net::HTTP::Get.new(uri)
-    http_request["Authentication-Key"] = @api_key
-    http_request["Authentication-Secret"] = @api_secret
-    http_request["Content-Type"] = "application/json"
-    http_request["Accept"] = "application/json"
+    response = @connection.get("/api/v2#{path}", query)
 
-    response = @http_client.start(
-      uri.host,
-      uri.port,
-      use_ssl: true,
-      open_timeout: 5,
-      read_timeout: 15,
-    ) { |http| http.request(http_request) }
-
-    unless response.code.to_i.between?(200, 299)
-      raise RequestError, "Simplicate gaf HTTP-status #{response.code} terug."
+    unless response.success?
+      raise RequestError,
+            "Simplicate gaf HTTP-status #{response.status} terug."
     end
 
-    JSON.parse(response.body)
-  rescue JSON::ParserError
-    raise RequestError, "Simplicate gaf een ongeldig JSON-antwoord terug."
-  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, OpenSSL::SSL::SSLError, IOError, SystemCallError => error
-    raise RequestError, "Simplicate is niet bereikbaar (#{error.class})."
+    parsed_response = JSON.parse(response.body.to_s)
+
+    unless parsed_response.is_a?(Hash)
+      raise RequestError,
+            "Simplicate gaf een ongeldig API-antwoord terug."
+    end
+
+    parsed_response
+  rescue JSON::ParserError, TypeError
+    raise RequestError,
+          "Simplicate gaf een ongeldig JSON-antwoord terug."
+  rescue Faraday::Error => error
+    raise RequestError,
+          "Simplicate is niet bereikbaar (#{error.class})."
   end
 
   def normalize_project(project)
-    budget = numeric_value(project, "budget_hours_amount_budget", "budget.hours.amount.budget")
-    recorded = numeric_value(project, "budget_hours_amount_spent", "budget.hours.amount.spent")
-    status_label = first_value(project, "project_status_label", "project_status.label", "status")
+    unless project.is_a?(Hash)
+      raise RequestError,
+            "Simplicate gaf een ongeldig project terug."
+    end
+
+    id = project["id"]
+    name = project["name"]
+
+    if id.blank?
+      raise RequestError,
+            "Simplicate-project mist het verplichte veld id."
+    end
+
+    if name.blank?
+      raise RequestError,
+            "Simplicate-project mist het verplichte veld name."
+    end
+
+    status = project["project_status"]
+    status_label = status.is_a?(Hash) ? status["label"] : status
+
+    budget = project["budget_hours_amount_budget"] ||
+             project.dig("budget", "hours", "amount", "budget")
+
+    recorded = project["budget_hours_amount_spent"] ||
+               project.dig("budget", "hours", "amount", "spent")
 
     {
-      "id" => required_value(project, "id").to_s,
-      "name" => required_value(project, "name").to_s,
+      "id" => id.to_s,
+      "name" => name.to_s,
       "status" => normalize_status(status_label),
-      "budget" => budget,
-      "recorded" => recorded,
-      "updatedAt" => format_date(first_value(project, "updated_at", "modified", "created_at")),
+      "budget" => numeric_value(budget),
+      "recorded" => numeric_value(recorded),
+      "updatedAt" => format_date(
+        project["updated_at"] || project["modified"] || project["created_at"]
+      ),
       "phases" => []
     }
   end
 
-  def first_value(record, *paths)
-    paths.each do |path|
-      value = path.split(".").reduce(record) do |current, key|
-        current.is_a?(Hash) ? (current[key] || current[key.to_sym]) : nil
-      end
-      return value unless value.nil?
+  def numeric_value(value)
+    return 0 if value.blank?
+
+    number = Float(value)
+
+    unless number.finite?
+      raise RequestError,
+            "Simplicate gaf een ongeldig urenbudget terug."
     end
 
-    nil
-  end
-
-  def required_value(record, key)
-    value = first_value(record, key)
-    raise RequestError, "Simplicate-project mist het verplichte veld #{key}." if value.blank?
-
-    value
-  end
-
-  def numeric_value(record, *paths)
-    value = first_value(record, *paths)
-    return 0 if value.nil? || value == ""
-
-    Float(value)
+    number
   rescue ArgumentError, TypeError
-    raise RequestError, "Simplicate gaf een ongeldig urenbudget terug."
+    raise RequestError,
+          "Simplicate gaf een ongeldig urenbudget terug."
   end
 
   def normalize_status(value)
-    label = value.to_s.downcase
-    return "Afgerond" if label.match?(/complete|completed|closed|finished|afgerond/)
-    return "On hold" if label.match?(/hold|paused|on-hold/)
-
-    "Actief"
+    case value.to_s.strip.downcase
+    when "complete", "completed", "closed", "finished", "afgerond"
+      "Afgerond"
+    when "hold", "on hold", "on-hold", "paused"
+      "On hold"
+    else
+      "Actief"
+    end
   end
 
   def format_date(value)
