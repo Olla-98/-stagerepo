@@ -1,12 +1,16 @@
+
 namespace :simplicate do
   desc "List Simplicate organizations and their IDs"
   task organizations: :environment do
     service = SimplicateService.new
     subdomain = ENV["SIMPLICATE_SUBDOMAIN"]
+
     puts "Simplicate API testen: https://#{subdomain}.simplicate.nl/api/v2/crm/organization"
 
     organizations = service.organizations
+
     puts "Verbinding gelukt. Organisaties die deze API-gebruiker mag zien:"
+
     organizations.each do |organization|
       puts "#{organization.fetch("id")}\t#{organization.fetch("name")}"
     end
@@ -27,21 +31,24 @@ namespace :simplicate do
     else
       ""
     end
+
     abort "Simplicate API-test mislukt: #{error.message}#{hint}"
   end
 
   desc "List project IDs and hour summaries available to the configured Simplicate API user"
   task projects: :environment do
-    projects = SimplicateService.new.projects_for
+    projects = SimplicateService.new.all_projects
+
     projects.each do |project|
       puts [
         project.fetch("id"),
         project.fetch("name"),
         project.fetch("status"),
         "budget: #{project.fetch("budget")} uur",
-        "geregistreerd: #{project.fetch("recorded")} uur",
+        "geregistreerd: #{project.fetch("recorded")} uur"
       ].join("\t")
     end
+
     puts "Geen projecten gevonden." if projects.empty?
   rescue SimplicateService::ConfigurationError, SimplicateService::RequestError => error
     abort "Simplicate-projecten ophalen mislukt: #{error.message}"
