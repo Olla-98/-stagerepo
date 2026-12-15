@@ -1,49 +1,95 @@
-import { readonly, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ApiError, apiRequest } from '../services/api'
-import type { ProjectSummary } from '../types'
+
+import { computed, ref } from 'vue'
+import { apiRequest } from '../services/api'
+import type { Project } from '../types'
 import { useAuth } from './useAuth'
 
-const projectState = ref<ProjectSummary[]>([])
-const loadingState = ref(false)
-const errorState = ref('')
+type ProjectsState = 'idle' | 'loading' | 'loaded' | 'error'
 
-function clearProjectState() {
-  projectState.value = []
-  errorState.value = ''
-  loadingState.value = false
+const projectList = ref<Project[]>([])
+const state = ref<ProjectsState>('idle')
+const error = ref<string | null>(null)
+
+let requestVersion = 0
+let authListenersRegistered = false
+
+function clearProjects() {
+  // Ongeldige lopende aanvragen mogen de cache niet opnieuw vullen.
+  requestVersion += 1
+
+  projectList.value = []
+  error.value = null
+  state.value = 'idle'
 }
 
-window.addEventListener('nerdboard:session-changed', clearProjectState)
-window.addEventListener('nerdboard:unauthorized', clearProjectState)
+function registerAuthListeners() {
+  if (authListenersRegistered || typeof window === 'undefined') {
+    return
+  }
+
+  window.addEventListener('nerdboard:session-changed', clearProjects)
+  window.addEventListener('nerdboard:unauthorized', clearProjects)
+
+  authListenersRegistered = true
+}
 
 export function useProjects() {
   const { token } = useAuth()
-  const { t } = useI18n()
 
-  async function loadProjects() {
-    loadingState.value = true
-    errorState.value = ''
+  registerAuthListeners()
+
+  const projects = computed(() => projectList.value)
+  const loading = computed(() => state.value === 'loading')
+  const loaded = computed(
+    () => state.value === 'loaded' || state.value === 'error',
+  )
+
+  async function loadProjects(): Promise<void> {
+    // Voorkom dubbele gelijktijdige aanvragen.
+    if (state.value === 'loading') {
+      return
+    }
+
+    const currentRequest = ++requestVersion
+
+    state.value = 'loading'
+    error.value = null
 
     try {
-      projectState.value = await apiRequest<ProjectSummary[]>('/projects', { token: token.value ?? undefined })
-    } catch (requestError) {
-      errorState.value = requestError instanceof ApiError ? requestError.message : t('projects.api.error')
-    } finally {
-      loadingState.value = false
+      const result = await apiRequest<Project[]>('/projects', {
+        token: token.value,
+      })
+
+      // Een latere login/logout of nieuwe aanvraag maakt dit resultaat ongeldig.
+      if (currentRequest !== requestVersion) {
+        return
+      }
+
+      if (!Array.isArray(result)) {
+        throw new Error('De server gaf een ongeldige projectlijst terug.')
+      }
+
+      projectList.value = result
+      state.value = 'loaded'
+    } catch (loadError) {
+      if (currentRequest !== requestVersion) {
+        return
+      }
+
+      error.value = loadError instanceof Error
+        ? loadError.message
+        : 'Projectgegevens konden niet worden opgehaald.'
+
+      state.value = 'error'
     }
   }
 
-  function findById(id: string) {
-    return projectState.value.find((project) => project.id === id)
-  }
-
   return {
-    projects: readonly(projectState),
-    loading: readonly(loadingState),
-    error: readonly(errorState),
+    projects,
+    loading,
+    loaded,
+    error,
     loadProjects,
-    findById,
-    clear: clearProjectState,
+    clearProjects,
   }
 }
