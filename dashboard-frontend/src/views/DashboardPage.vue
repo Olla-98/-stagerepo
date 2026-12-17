@@ -4,6 +4,7 @@ import { computed, onMounted } from 'vue'
 import HoursSummary from '../components/HoursSummary.vue'
 import ProjectCard from '../components/ProjectCard.vue'
 import { useProjects } from '../composables/useProjects'
+import { formatPercentage } from '../utils/numberFormat'
 
 const {
   projects,
@@ -38,11 +39,10 @@ const usagePercent = computed(() => {
     return 0
   }
 
-  return Math.min(
-    Math.round((totalRecorded.value / totalBudget.value) * 100),
-    100,
-  )
+  return (totalRecorded.value / totalBudget.value) * 100
 })
+
+const usageProgress = computed(() => Math.min(Math.max(usagePercent.value, 0), 100))
 
 onMounted(() => {
   if (!loaded.value && !loading.value) {
@@ -111,18 +111,18 @@ onMounted(() => {
       <div
         class="hours-progress"
         role="progressbar"
-        :aria-valuenow="usagePercent"
+        :aria-valuenow="usageProgress"
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-label="$t('hours.totalRecorded')"
       >
-        <span :style="{ width: `${usagePercent}%` }"></span>
+        <span :style="{ width: `${usageProgress}%` }"></span>
       </div>
 
       <p class="overview-card__caption">
         {{
           $t('hours.totalPercentUsed', {
-            percent: usagePercent,
+            percent: formatPercentage(usagePercent),
           })
         }}
       </p>

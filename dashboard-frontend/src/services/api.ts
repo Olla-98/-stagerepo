@@ -1,6 +1,7 @@
 export class ApiError extends Error {
   readonly status: number
   readonly errorCodes: string[]
+  readonly errorCode: string | null
 
   constructor(
     message: string,
@@ -11,6 +12,7 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.errorCodes = errorCodes
+    this.errorCode = errorCodes[0] ?? null
   }
 }
 
@@ -18,6 +20,7 @@ interface ApiErrorResponse {
   error?: string
   errors?: string[]
   error_codes?: string[]
+  error_code?: string
 }
 
 interface ApiRequestOptions extends RequestInit {
@@ -47,8 +50,8 @@ export async function apiRequest<T>(
 
     try {
       const body = (await response.json()) as ApiErrorResponse
-      message = body.error ?? body.errors?.join(', ') ?? message
-      errorCodes = body.error_codes ?? []
+      errorCodes = body.error_codes ?? (body.error_code ? [body.error_code] : [])
+      message = body.errors?.join(', ') ?? message
     } catch {
       // Keep the HTTP status message when the server does not return JSON.
     }

@@ -1,6 +1,5 @@
 
-import { computed, ref } from 'vue'
-import { apiRequest } from '../services/api'
+import { ApiError, apiRequest } from '../services/api'
 import i18n from '../i18n'
 import type { Project } from '../types'
 import {
@@ -12,22 +11,13 @@ import {
 } from './projectState'
 import { useAuth } from './useAuth'
 
-type ProjectsState = 'idle' | 'loading' | 'loaded' | 'error'
-
-const projectList = ref<Project[]>([])
-const state = ref<ProjectsState>('idle')
-const error = ref<string | null>(null)
-
 let requestVersion = 0
 let authListenersRegistered = false
 
 function clearProjects() {
   // Ongeldige lopende aanvragen mogen de cache niet opnieuw vullen.
   requestVersion += 1
-
-  projectList.value = []
-  error.value = null
-  state.value = 'idle'
+  clearProjectState()
 }
 
 function registerAuthListeners() {
@@ -46,22 +36,17 @@ export function useProjects() {
 
   registerAuthListeners()
 
-  const projects = computed(() => projectList.value)
-  const loading = computed(() => state.value === 'loading')
-  const loaded = computed(
-    () => state.value === 'loaded' || state.value === 'error',
-  )
-
   async function loadProjects(): Promise<void> {
     // Voorkom dubbele gelijktijdige aanvragen.
-    if (state.value === 'loading') {
+    if (projectsLoading.value) {
       return
     }
 
     const currentRequest = ++requestVersion
 
-    state.value = 'loading'
-    error.value = null
+    projectsLoading.value = true
+    projectsLoaded.value = false
+    projectsError.value = ''
 
     try {
       const result = await apiRequest<Project[]>('/projects', {
@@ -77,18 +62,27 @@ export function useProjects() {
         throw new Error('De server gaf een ongeldige projectlijst terug.')
       }
 
-      projectList.value = result
-      state.value = 'loaded'
+      projects.value = result
+      projectsLoaded.value = true
     } catch (loadError) {
       if (currentRequest !== requestVersion) {
         return
       }
 
-      error.value = loadError instanceof Error
-        ? loadError.message
-        : 'Projectgegevens konden niet worden opgehaald.'
+      if (loadError instanceof ApiError && loadError.errorCode) {
+        const key = `errors.${loadError.errorCode}`
+        projectsError.value = i18n.global.t(key) === key
+          ? i18n.global.t('dashboard.loadError')
+          : i18n.global.t(key)
+      } else {
+        projectsError.value = i18n.global.t('dashboard.loadError')
+      }
 
-      state.value = 'error'
+      projectsLoaded.value = true
+    } finally {
+      if (currentRequest === requestVersion) {
+        projectsLoading.value = false
+      }
     }
   }
 
