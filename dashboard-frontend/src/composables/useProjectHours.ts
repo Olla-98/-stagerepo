@@ -1,7 +1,8 @@
-import { computed, type Ref } from 'vue'
-import type { Project } from '../types'
 
-export function useProjectHours(project: Ref<Project>) {
+import { computed, type Ref } from 'vue'
+import type { ProjectHours } from '../types'
+
+export function useProjectHours(project: Ref<ProjectHours>) {
   const remaining = computed(
     () => project.value.budget - project.value.recorded,
   )
@@ -9,12 +10,21 @@ export function useProjectHours(project: Ref<Project>) {
   const progress = computed(() => {
     const { budget, recorded } = project.value
 
-    if (budget === 0) {
+    if (
+      !Number.isFinite(budget) ||
+      !Number.isFinite(recorded) ||
+      budget <= 0
+    ) {
       return 0
     }
 
-    return Math.min((recorded / budget) * 100, 100)
+    const percentage = (recorded / budget) * 100
+
+    return Math.min(Math.max(percentage, 0), 100)
   })
 
-  return { remaining, progress }
+  return {
+    remaining,
+    progress,
+  }
 }

@@ -7,12 +7,6 @@
     "logout": "Uitloggen",
     "defaultUser": "Klant"
   },
-  "demo": {
-    "notice": "projecten en uren zijn fictief; dit is geen echte login.",
-    "title": "Voorbeeldweergave",
-    "data": "Voorbeeldgegevens",
-    "explanation": "Dit is een demo-account. Je gegevens worden niet naar een server gestuurd en er wordt geen account aangemaakt. Je demosessie blijft bewaard zolang dit browsertabblad open is."
-  },
   "navigation": {
     "label": "Hoofdnavigatie",
     "dashboard": "Dashboard",
@@ -22,24 +16,18 @@
   },
   "hours": {
     "budget": "Budget",
-    "projectBudget": "Urenbudget",
     "recorded": "Geschreven",
     "remaining": "Resterend",
+    "projectBudget": "Urenbudget",
     "unit": "uur",
     "usedFrom": "{recorded} van {budget} uur gebruikt",
     "remainingShort": "{remaining} uur over",
     "usedForProject": "Uren gebruikt voor {name}",
     "totalRecorded": "Totaal geregistreerde uren",
     "totalPercentUsed": "{percent}% van het totale urenbudget gebruikt",
-    "projectPercentUsed": "{percent}% van het urenbudget gebruikt"
-  },
-  "status": {
-    "Actief": "Actief",
-    "Afgerond": "Afgerond",
-    "On hold": "On hold"
+    "projectPercentUsed": "{percent}% van het projecturenbudget gebruikt"
   },
   "project": {
-    "updated": "Bijgewerkt {date}",
     "viewDetails": "Bekijk details",
     "backToDashboard": "Terug naar dashboard",
     "eyebrow": "Projectdetails",
@@ -50,13 +38,17 @@
     "projectInformation": "Projectinformatie",
     "viewOnly": "Alleen inzicht",
     "viewOnlyDescription": "De project en ureninformatie is bedoeld om te bekijken. Aanpassingen zijn niet beschikbaar.",
-    "backendNote": "In de uiteindelijke versie worden deze gegevens via de backend uit Simplicate opgehaald.",
-    "hoursUsedFor": "Uren gebruikt voor {name}"
+    "backendNote": "Project- en urenbudgetten worden opgehaald uit Simplicate.",
+    "noPhaseBreakdown": "Een uitsplitsing per fase is niet beschikbaar via de Simplicate-projectlijst.",
+    "notFound": "Dit project bestaat niet of hoort niet bij jouw organisatie.",
+    "hoursUsedFor": "Uren gebruikt voor {name}",
+    "updated": "Bijgewerkt {date}"
   },
   "dashboard": {
-    "eyebrow": "Gully B.V. · projecten",
+    "eyebrow": "Projecten · Simplicate",
     "heading": "Altijd een goed begin.",
     "description": "Bekijk de projectstatus en uren in één overzicht.",
+    "dataSource": "Live uit Simplicate",
     "hoursOverview": "Urenoverzicht",
     "allProjects": "Alle projecten",
     "projectCount": "geen projecten | {count} project | {count} projecten",
@@ -64,7 +56,11 @@
     "projectsPrompt": "Kies een project om de uren en details te bekijken.",
     "filterLabel": "Projecten filteren",
     "filterAll": "Alle projecten",
-    "emptyState": "Er zijn geen projecten met deze status."
+    "emptyState": "Er zijn geen projecten met deze status.",
+    "loading": "Projecten laden…",
+    "retry": "Opnieuw proberen",
+    "loadError": "De projectgegevens konden niet worden geladen. Probeer het opnieuw.",
+    "connectionError": "De verbinding met Nerdboard is mislukt. Controleer je internetverbinding en probeer het opnieuw."
   },
   "login": {
     "introEyebrow": "Jouw projecten, zijn altijd zichtbaar in Nerdboard",
@@ -94,12 +90,23 @@
     "passwordTooShort": "Je wachtwoord moet minimaal 8 tekens bevatten.",
     "passwordRequired": "Vul een wachtwoord in.",
     "registrationFailed": "Registratie is niet gelukt. Controleer je gegevens en probeer het opnieuw.",
+    "validationFailed": "Controleer je naam en e-mailadres. Je wachtwoord moet minimaal 8 tekens bevatten.",
     "invalidCredentials": "Ongeldig e-mailadres of wachtwoord.",
     "loginSubmit": "Inloggen",
     "registerSubmit": "Account aanmaken",
     "requestFailed": "Er is iets misgegaan. Probeer het opnieuw.",
+    "serverLoginError": "Inloggen is tijdelijk niet gelukt door een probleem met de server. Probeer het later opnieuw of neem contact op met de beheerder.",
+    "serverRegistrationError": "Je account kon niet worden aangemaakt omdat de projectorganisatie tijdelijk niet bereikbaar is. Probeer het later opnieuw of neem contact op met de beheerder.",
     "connectionError": "Kan de server niet bereiken. Controleer of de backend draait en probeer het opnieuw.",
+    "sessionExpired": "Je sessie is verlopen. Log opnieuw in om je projecten te bekijken.",
     "logoutError": "Je bent lokaal uitgelogd, maar de server kon het uitloggen niet bevestigen.",
+    "secureConnection": "Je projectgegevens worden veilig via de Nerdboard-backend uit Simplicate opgehaald.",
+    "requestError": "De aanvraag kon niet worden verwerkt.",
     "contact": "Hulp nodig? Je kan een bericht sturen naar info{'@'}nerdsandcompany.nl."
+  },
+  "status": {
+    "Actief": "Actief",
+    "On hold": "On hold",
+    "Afgerond": "Afgerond"
   }
 }
