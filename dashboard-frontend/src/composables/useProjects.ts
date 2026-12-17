@@ -1,7 +1,15 @@
 
 import { computed, ref } from 'vue'
 import { apiRequest } from '../services/api'
+import i18n from '../i18n'
 import type { Project } from '../types'
+import {
+  clearProjectState,
+  projects,
+  projectsError,
+  projectsLoaded,
+  projectsLoading,
+} from './projectState'
 import { useAuth } from './useAuth'
 
 type ProjectsState = 'idle' | 'loading' | 'loaded' | 'error'
@@ -86,10 +94,10 @@ export function useProjects() {
 
   return {
     projects,
-    loading,
-    loaded,
-    error,
+    loading: projectsLoading,
+    loaded: projectsLoaded,
+    error: projectsError,
     loadProjects,
-    clearProjects,
+    clearProjects: clearProjectState,
   }
 }
