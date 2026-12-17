@@ -6,6 +6,7 @@ import HoursSummary from '../components/HoursSummary.vue'
 import { useProjects } from '../composables/useProjects'
 import { useProjectHours } from '../composables/useProjectHours'
 import type { ProjectHours } from '../types'
+import { formatHours, formatPercentage } from '../utils/numberFormat'
 
 const route = useRoute()
 
@@ -43,7 +44,7 @@ const projectForHours = computed<ProjectHours>(() => {
   }
 })
 
-const { remaining, progress } = useProjectHours(projectForHours)
+const { remaining, percentage, progress } = useProjectHours(projectForHours)
 
 onMounted(() => {
   if (!loaded.value && !loading.value) {
@@ -135,7 +136,7 @@ onMounted(() => {
           class="hours-grid--detail"
           :budget="project.budget"
           :recorded="project.recorded"
-          :remaining="project.remaining"
+          :remaining="remaining"
           :budget-label="$t('hours.projectBudget')"
         />
 
@@ -153,7 +154,7 @@ onMounted(() => {
         <p class="overview-card__caption">
           {{
             $t('hours.projectPercentUsed', {
-              percent: Math.round(progress),
+              percent: formatPercentage(percentage),
             })
           }}
         </p>
@@ -199,7 +200,7 @@ onMounted(() => {
               </span>
 
               <strong>
-                {{ phase.hours }} {{ $t('hours.unit') }}
+                {{ formatHours(phase.hours) }} {{ $t('hours.unit') }}
               </strong>
             </li>
           </ul>

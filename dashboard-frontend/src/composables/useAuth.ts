@@ -63,23 +63,20 @@ export function useAuth() {
     return restorePromise
   }
 
-  async function login(email: string, password: string) {
-    const result = await apiRequest<{ token: string }>('/login', {
+  async function login(email: string) {
+    await apiRequest<{ message: string }>('/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email }),
+    })
+  }
+
+  async function verifyLoginCode(email: string, code: string) {
+    const result = await apiRequest<{ token: string }>('/login/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
     })
     saveToken(result.token)
     await restoreSession()
-  }
-
-  async function register(name: string, email: string, password: string) {
-    const result = await apiRequest<{ token: string; user: UserProfile }>('/users', {
-      method: 'POST',
-      body: JSON.stringify({ user: { name, email, password } }),
-    })
-    saveToken(result.token)
-    currentUser.value = result.user
-    sessionChecked = true
   }
 
   async function logout() {
@@ -100,7 +97,7 @@ export function useAuth() {
     isAuthenticated,
     restoreSession,
     login,
-    register,
+    verifyLoginCode,
     logout,
   }
 }

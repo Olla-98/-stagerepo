@@ -7,7 +7,7 @@ export function useProjectHours(project: Ref<ProjectHours>) {
     () => project.value.budget - project.value.recorded,
   )
 
-  const progress = computed(() => {
+  const percentage = computed(() => {
     const { budget, recorded } = project.value
 
     if (
@@ -18,13 +18,14 @@ export function useProjectHours(project: Ref<ProjectHours>) {
       return 0
     }
 
-    const percentage = (recorded / budget) * 100
-
-    return Math.min(Math.max(percentage, 0), 100)
+    return (recorded / budget) * 100
   })
+
+  const progress = computed(() => Math.min(Math.max(percentage.value, 0), 100))
 
   return {
     remaining,
+    percentage,
     progress,
   }
 }

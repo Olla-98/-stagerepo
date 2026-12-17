@@ -215,6 +215,7 @@
 }
 
 .hours-stat {
+  min-width: 0;
   display: grid;
   gap: 6px;
   padding: 14px 16px;
@@ -229,11 +230,18 @@
 }
 
 .hours-stat strong {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+  overflow-wrap: anywhere;
   color: var(--color-ink);
   font-family: Inter, 'Segoe UI', sans-serif;
-  font-size: 23px;
+  font-size: clamp(15px, 2.2vw, 23px);
   font-weight: 700;
   letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .hours-stat strong small {
@@ -242,6 +250,11 @@
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
+}
+
+.hours-stat strong > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .hours-stat--remaining {
@@ -699,15 +712,11 @@
 
   .hours-stat {
     gap: 5px;
-    padding: 11px 8px;
+    padding: 11px 6px;
   }
 
   .hours-stat__label {
     font-size: 10px;
-  }
-
-  .hours-stat strong {
-    font-size: 19px;
   }
 
   .hours-stat strong small {
